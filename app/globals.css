@@ -1173,27 +1173,33 @@ body.search-picker-open {
 }
 
 .auth-page {
-  padding: 46px 20px 80px;
-  background: #f3f5f9;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100svh;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  background: var(--navy);
 }
 
 .auth-layout {
-  width: min(100%, 1000px);
-  min-height: 660px;
+  width: 100%;
+  min-height: 100%;
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
-  margin: auto;
   overflow: hidden;
-  border-radius: 24px;
   background: #fff;
-  box-shadow: 0 22px 70px rgba(20, 33, 61, 0.12);
 }
 
 .auth-benefits {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 38px;
+  padding: max(38px, env(safe-area-inset-top)) 38px max(38px, env(safe-area-inset-bottom)) max(38px, env(safe-area-inset-left));
   background: linear-gradient(150deg, #14213d 0%, #233a73 100%);
   color: #fff;
 }
@@ -1237,7 +1243,7 @@ body.search-picker-open {
 }
 
 .auth-form-wrap {
-  padding: 38px 48px 42px;
+  padding: max(38px, env(safe-area-inset-top)) max(48px, env(safe-area-inset-right)) max(42px, env(safe-area-inset-bottom)) 48px;
 }
 
 .auth-form-head {
@@ -1545,19 +1551,20 @@ body.search-picker-open {
   }
 
   .auth-page {
-    padding: 0 0 78px;
+    height: 100dvh;
+    min-height: 100svh;
+    padding: 0;
+    background: #fff;
   }
 
   .auth-layout {
     display: block;
-    min-height: auto;
-    border-radius: 0;
-    box-shadow: none;
+    min-height: 100%;
   }
 
   .auth-benefits {
     min-height: 230px;
-    padding: 28px 22px;
+    padding: max(28px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 28px max(22px, env(safe-area-inset-left));
   }
 
   .auth-benefits h1 {
@@ -1572,7 +1579,7 @@ body.search-picker-open {
   }
 
   .auth-form-wrap {
-    padding: 26px 22px 35px;
+    padding: 26px max(22px, env(safe-area-inset-right)) max(35px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
   }
 
   .auth-form-head {
