@@ -147,5 +147,17 @@ body {
 }
 
 .filters fieldset {
-  padding-top: 28px;
+  margin: 0;
+  padding: 28px 0 22px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters legend {
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.filter-scroll fieldset:last-child {
+  border-bottom: 0;
 }
