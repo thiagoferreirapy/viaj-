@@ -42,3 +42,18 @@ test("keeps the multi-passenger checkout and payment flow wired", async () => {
   assert.match(types, /passengers: Passenger\[\]/);
   assert.match(types, /paymentMethod: "pix" \| "card"/);
 });
+
+test("gates checkout behind the registered-user flow", async () => {
+  const [app, types] = await Promise.all([
+    readFile(new URL("../app/viaja-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/types.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(app, /path === "\/login"/);
+  assert.match(app, /path === "\/register"/);
+  assert.match(app, /user\?<CheckoutPage/);
+  assert.match(app, /AuthRequiredPage returnTo="\/checkout"/);
+  assert.match(app, /localStorage\.removeItem\("viajo-session"\)/);
+  assert.match(app, /Sair da conta/);
+  assert.match(types, /export type AppUser/);
+});

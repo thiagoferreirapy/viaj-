@@ -1,5 +1,6 @@
 export type Trip = { id: string; departure: string; arrival: string; duration: string; category: string; price: number; available: number; amenities: string[]; origin?:string; destination?:string };
 export type Passenger = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; seat: number };
+export type AppUser = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; createdAt: string };
 export type Booking = {
   code: string;
   tripId: string;
