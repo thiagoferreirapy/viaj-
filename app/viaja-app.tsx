@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BadgeCheck, BusFront, CalendarDays, ChevronDown, CircleHelp, CreditCard, Filter, Home, Luggage, MapPin, Menu, Minus, QrCode, Search, ShieldCheck, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, BusFront, CalendarDays, ChevronDown, CircleHelp, CreditCard, Filter, Home, Luggage, MapPin, Menu, Minus, Plus, QrCode, Search, ShieldCheck, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, X } from "lucide-react";
 import { Amenities, Brand, LocationName, RouteLine, Stepper, Summary, TicketStub, TripCard } from "./components";
 import { destinations, money, occupiedSeats, trips } from "./data";
 import type { AdminSection, Booking, Trip as TripType } from "./types";
@@ -38,15 +38,72 @@ export function ViajaApp() {
 function Header(){return <header className="site-header"><div className="shell"><button className="brand-button" onClick={()=>nav("/")}><Brand/></button><nav><button onClick={()=>nav("/destinations")}>Destinos</button><button onClick={()=>nav("/my-trips")}>Minhas viagens</button><button onClick={()=>nav("/help")}>Ajuda</button></nav><button className="profile-link" onClick={()=>nav("/profile")}><UserRound/> Entrar</button></div></header>}
 function MobileNav({path}:{path:string}){return <nav className="mobile-nav"><button className={path==="/"?"active":""} onClick={()=>nav("/")}><Home/>Início</button><button className={path==="/search"?"active":""} onClick={()=>nav("/search")}><Search/>Buscar</button><button className={path==="/my-trips"?"active":""} onClick={()=>nav("/my-trips")}><Ticket/>Viagens</button><button className={path.startsWith("/profile")?"active":""} onClick={()=>nav("/profile")}><UserRound/>Perfil</button></nav>}
 
+type SearchPicker = "from" | "to" | "date" | "passengers";
+type SearchLocation = { city: string; state: string; terminal: string; detail: string };
+
+const searchLocations: SearchLocation[] = [
+  {city:"Brasília",state:"DF",terminal:"Rodoviária Interestadual de Brasília",detail:"SMAS, Trecho 4"},
+  {city:"Goiânia",state:"GO",terminal:"Terminal Rodoviário de Goiânia",detail:"Setor Central"},
+  {city:"Anápolis",state:"GO",terminal:"Terminal Rodoviário Josias Moreira Braga",detail:"Setor Central"},
+  {city:"Caldas Novas",state:"GO",terminal:"Terminal Rodoviário de Caldas Novas",detail:"Jardim Paraíso"},
+  {city:"Belo Horizonte",state:"MG",terminal:"Terminal Rodoviário de Belo Horizonte",detail:"Centro"},
+  {city:"São Paulo",state:"SP",terminal:"Terminal Rodoviário do Tietê",detail:"Santana"},
+  {city:"Rio de Janeiro",state:"RJ",terminal:"Rodoviária Novo Rio",detail:"Santo Cristo"},
+];
+
 function SearchForm({compact=false}:{compact?:boolean}){
-  const [from,setFrom]=useState("Brasília, DF"),[to,setTo]=useState("Goiânia, GO"); const swap=()=>{setFrom(to);setTo(from)};
-  return <div className={`search-form ${compact?"compact":""}`}><label><span>Origem</span><div><MapPin/><input value={from} onChange={e=>setFrom(e.target.value)}/></div></label><button className="swap" onClick={swap} aria-label="Inverter origem e destino"><ArrowRight/></button><label><span>Destino</span><div><MapPin/><input value={to} onChange={e=>setTo(e.target.value)}/></div></label><label><span>Data de ida</span><div><CalendarDays/><input value="20/08/2026" readOnly/></div></label><label><span>Passageiros</span><div><Users/><input value="1 passageiro" readOnly/></div></label><button className="primary search-cta" onClick={()=>nav("/search")}><Search/> Buscar viagens</button></div>
+  const [from,setFrom]=useState<SearchLocation>(searchLocations[0]);
+  const [to,setTo]=useState<SearchLocation>(searchLocations[1]);
+  const [day,setDay]=useState(20);
+  const [passengers,setPassengers]=useState(1);
+  const [picker,setPicker]=useState<SearchPicker|null>(null);
+  const [locationQuery,setLocationQuery]=useState("");
+  const swap=()=>{setFrom(to);setTo(from)};
+  const closePicker=()=>{setPicker(null);setLocationQuery("")};
+  const openPicker=(next:SearchPicker)=>{setPicker(next);setLocationQuery("")};
+
+  useEffect(()=>{
+    if(!picker)return;
+    const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==="Escape")closePicker()};
+    document.body.classList.add("search-picker-open");
+    document.addEventListener("keydown",closeOnEscape);
+    return()=>{document.body.classList.remove("search-picker-open");document.removeEventListener("keydown",closeOnEscape)};
+  },[picker]);
+
+  const normalizedQuery=locationQuery.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const visibleLocations=searchLocations.filter(location=>`${location.city} ${location.state} ${location.terminal}`.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(normalizedQuery));
+  const calendarDays: Array<number|null>=[...Array.from({length:5},()=>null),...Array.from({length:31},(_,index)=>index+1)];
+  const selectLocation=(location:SearchLocation)=>{if(picker==="from")setFrom(location);if(picker==="to")setTo(location);closePicker()};
+
+  return <>
+    <div className={`search-form ${compact?"compact":""}`}>
+      <button className="search-field" onClick={()=>openPicker("from")}><span>Origem</span><div><MapPin/><strong>{from.city}, {from.state}</strong><ChevronDown/></div></button>
+      <button className="swap" onClick={swap} aria-label="Inverter origem e destino"><ArrowRight/></button>
+      <button className="search-field" onClick={()=>openPicker("to")}><span>Destino</span><div><MapPin/><strong>{to.city}, {to.state}</strong><ChevronDown/></div></button>
+      <button className="search-field" onClick={()=>openPicker("date")}><span>Data de ida</span><div><CalendarDays/><strong>{String(day).padStart(2,"0")} ago 2026</strong><ChevronDown/></div></button>
+      <button className="search-field" onClick={()=>openPicker("passengers")}><span>Passageiros</span><div><Users/><strong>{passengers} {passengers===1?"passageiro":"passageiros"}</strong><ChevronDown/></div></button>
+      <button className="primary search-cta" onClick={()=>{const params=new URLSearchParams({from:from.city,fromState:from.state,to:to.city,toState:to.state,day:String(day),passengers:String(passengers)});nav(`/search?${params.toString()}`)}}><Search/> Buscar viagens</button>
+    </div>
+    {picker&&<><button className="search-picker-backdrop" aria-label="Fechar seletor" onClick={closePicker}/><section className="search-picker" role="dialog" aria-modal="true" aria-labelledby="search-picker-title">
+      <header><div><span>{picker==="from"?"Ponto de partida":picker==="to"?"Para onde você vai?":picker==="date"?"Escolha a data":"Quem vai viajar?"}</span><h2 id="search-picker-title">{picker==="from"?"Selecione a origem":picker==="to"?"Selecione o destino":picker==="date"?"Data da viagem":"Passageiros"}</h2></div><button aria-label="Fechar seletor" onClick={closePicker}><X/></button></header>
+      {(picker==="from"||picker==="to")&&<div className="location-picker"><label><Search/><input autoFocus placeholder="Busque por cidade ou terminal" value={locationQuery} onChange={event=>setLocationQuery(event.target.value)}/></label><div className="location-results">{visibleLocations.map(location=><button key={`${location.city}-${location.state}`} onClick={()=>selectLocation(location)}><MapPin/><span><strong>{location.city}, {location.state}</strong><small>{location.terminal}</small><em>{location.detail}</em></span><ArrowRight/></button>)}</div></div>}
+      {picker==="date"&&<div className="calendar-picker"><div className="calendar-head"><button aria-label="Mês anterior"><ArrowLeft/></button><strong>Agosto de 2026</strong><button aria-label="Próximo mês"><ArrowRight/></button></div><div className="weekdays">{["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].map(item=><span key={item}>{item}</span>)}</div><div className="calendar-grid">{calendarDays.map((value,index)=>value?<button key={value} className={day===value?"selected":""} onClick={()=>{setDay(value);closePicker()}}><span>{value}</span>{value===20&&<small>R$ 79</small>}</button>:<i key={`blank-${index}`}/>)}</div></div>}
+      {picker==="passengers"&&<div className="passenger-picker"><div><span><Users/><b>Passageiros</b><small>A partir de 12 anos</small></span><div><button aria-label="Remover passageiro" disabled={passengers===1} onClick={()=>setPassengers(value=>Math.max(1,value-1))}><Minus/></button><strong>{passengers}</strong><button aria-label="Adicionar passageiro" disabled={passengers===8} onClick={()=>setPassengers(value=>Math.min(8,value+1))}><Plus/></button></div></div><p>Cada passageiro poderá escolher seu próprio assento na próxima etapa.</p><button className="primary" onClick={closePicker}>Confirmar passageiros</button></div>}
+    </section></>}
+  </>
 }
 
 function HomePage(){return <main><section className="hero"><div className="hero-overlay"/><div className="shell hero-content"><span className="eyebrow light">Seu caminho, do seu jeito</span><h1>Viaje com conforto.<br/><em>A gente cuida do caminho.</em></h1><p>Encontre sua rota, escolha seu assento e viaje com tranquilidade.</p><SearchForm/></div></section><section className="section shell"><div className="section-heading"><div><span className="eyebrow">Inspire sua próxima viagem</span><h2>Destinos que estão logo ali</h2></div><button className="text-link" onClick={()=>nav("/destinations")}>Explorar todos <ArrowRight/></button></div><div className="destination-scroll">{destinations.map(d=><button className="destination" key={d.name} onClick={()=>nav("/search")}><img src={d.image} alt={`Vista de ${d.name}`}/><span><strong>{d.name}, {d.state}</strong><small>A partir de {money(d.price)}</small></span></button>)}</div></section><section className="benefits shell"><div><ShieldCheck/><span><strong>Pagamento seguro</strong><small>Seus dados sempre protegidos</small></span></div><div><BusFront/><span><strong>Escolha seu assento</strong><small>Viaje exatamente onde preferir</small></span></div><div><Smartphone/><span><strong>Passagem digital</strong><small>Embarque direto pelo celular</small></span></div><div><CircleHelp/><span><strong>Suporte de verdade</strong><small>Ajuda rápida quando precisar</small></span></div></section><footer><div className="shell"><Brand inverse/><p>Viajar bem começa antes de embarcar.</p><button onClick={()=>nav("/admin")}>Área operacional</button></div></footer></main>}
 
 function SearchPage({onSelect}:{onSelect:(t:TripType)=>void}){
   const [filterOpen,setFilterOpen]=useState(false);
+  const params=new URLSearchParams(typeof window!=="undefined"?window.location.search:"");
+  const from=params.get("from")||"Brasília";
+  const to=params.get("to")||"Goiânia";
+  const selectedDay=Math.min(31,Math.max(1,Number(params.get("day"))||20));
+  const passengerCount=Math.min(8,Math.max(1,Number(params.get("passengers"))||1));
+  const dateOptions=Array.from({length:6},(_,index)=>Math.min(31,Math.max(1,selectedDay-2+index))).filter((value,index,list)=>list.indexOf(value)===index);
+  const weekday=(value:number)=>new Intl.DateTimeFormat("pt-BR",{weekday:"short"}).format(new Date(2026,7,value)).replace(".","").replace(/^./,letter=>letter.toUpperCase());
 
   useEffect(()=>{
     if(!filterOpen)return;
@@ -59,7 +116,7 @@ function SearchPage({onSelect}:{onSelect:(t:TripType)=>void}){
     };
   },[filterOpen]);
 
-  return <main className="page"><section className="route-head"><div className="shell"><button className="back" onClick={()=>nav("/")}><ArrowLeft/> Nova busca</button><div><h1>Brasília <ArrowRight/> Goiânia</h1><p>20 de agosto · 1 passageiro</p></div><button className="secondary">Editar busca</button></div></section><div className="date-strip shell">{["Ter 18","Qua 19","Qui 20","Sex 21","Sáb 22","Dom 23"].map(x=><button className={x.includes("20")?"active":""} key={x}>{x}</button>)}</div><div className="results shell">{filterOpen&&<button className="filter-backdrop" aria-label="Fechar filtros" onClick={()=>setFilterOpen(false)}/>}<aside className={`filters ${filterOpen?"open":""}`} role={filterOpen?"dialog":undefined} aria-modal={filterOpen||undefined} aria-labelledby="filter-title"><div className="filter-title"><div><span>Refine sua busca</span><h3 id="filter-title">Filtros</h3></div><button aria-label="Fechar filtros" onClick={()=>setFilterOpen(false)}><X/></button></div><div className="filter-scroll"><FilterBlock title="Horário" items={["Madrugada","Manhã","Tarde","Noite"]}/><FilterBlock title="Categoria" items={["Convencional","Executivo","Semi-leito","Leito"]}/><FilterBlock title="Comodidades" items={["Wi-Fi","USB","Ar-condicionado","Banheiro"]}/></div><div className="filter-actions"><button className="primary" onClick={()=>setFilterOpen(false)}>Ver 3 viagens</button></div></aside><section className="trip-list"><div className="list-head"><div><span>3 viagens encontradas</span><small>Ordenadas por recomendação</small></div><button className="filter-btn" onClick={()=>setFilterOpen(true)}><SlidersHorizontal/> Filtrar</button><button className="sort">Ordenar: Recomendadas <ChevronDown/></button></div>{trips.map(t=><TripCard key={t.id} trip={t} onSelect={()=>onSelect(t)}/>)}</section></div></main>
+  return <main className="page"><section className="route-head"><div className="shell"><button className="back" onClick={()=>nav("/")}><ArrowLeft/> Nova busca</button><div><h1>{from} <ArrowRight/> {to}</h1><p>{selectedDay} de agosto · {passengerCount} {passengerCount===1?"passageiro":"passageiros"}</p></div><button className="secondary" onClick={()=>nav("/")}>Editar busca</button></div></section><div className="date-strip shell">{dateOptions.map(value=><button className={value===selectedDay?"active":""} key={value}>{weekday(value)} {value}</button>)}</div><div className="results shell">{filterOpen&&<button className="filter-backdrop" aria-label="Fechar filtros" onClick={()=>setFilterOpen(false)}/>}<aside className={`filters ${filterOpen?"open":""}`} role={filterOpen?"dialog":undefined} aria-modal={filterOpen||undefined} aria-labelledby="filter-title"><div className="filter-title"><div><span>Refine sua busca</span><h3 id="filter-title">Filtros</h3></div><button aria-label="Fechar filtros" onClick={()=>setFilterOpen(false)}><X/></button></div><div className="filter-scroll"><FilterBlock title="Horário" items={["Madrugada","Manhã","Tarde","Noite"]}/><FilterBlock title="Categoria" items={["Convencional","Executivo","Semi-leito","Leito"]}/><FilterBlock title="Comodidades" items={["Wi-Fi","USB","Ar-condicionado","Banheiro"]}/></div><div className="filter-actions"><button className="primary" onClick={()=>setFilterOpen(false)}>Ver 3 viagens</button></div></aside><section className="trip-list"><div className="list-head"><div><span>3 viagens encontradas</span><small>Ordenadas por recomendação</small></div><button className="filter-btn" onClick={()=>setFilterOpen(true)}><SlidersHorizontal/> Filtrar</button><button className="sort">Ordenar: Recomendadas <ChevronDown/></button></div>{trips.map(t=><TripCard key={t.id} trip={t} onSelect={()=>onSelect(t)}/>)}</section></div></main>
 }
 function FilterBlock({title,items}:{title:string;items:string[]}){return <section className="filter-group" aria-labelledby={`filter-${title}`}><h4 id={`filter-${title}`}>{title}</h4>{items.map((x,i)=><label key={x}><input type="checkbox" defaultChecked={title==="Categoria"&&i===1}/><span>{x}</span></label>)}</section>}
 
