@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BadgeCheck, BusFront, CalendarDays, ChevronDown, CircleHelp, CreditCard, Filter, Home, Luggage, MapPin, Menu, Minus, Plus, QrCode, Search, ShieldCheck, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, ArrowRight, BadgeCheck, BusFront, CalendarDays, ChevronDown, CircleHelp, CreditCard, Filter, Home, Luggage, MapPin, Menu, Minus, Plus, QrCode, Search, ShieldCheck, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, X } from "lucide-react";
 import { Amenities, Brand, LocationName, RouteLine, Stepper, Summary, TicketStub, TripCard } from "./components";
 import { destinations, money, occupiedSeats, trips } from "./data";
 import type { AdminSection, Booking, Trip as TripType } from "./types";
@@ -78,7 +78,7 @@ function SearchForm({compact=false}:{compact?:boolean}){
   return <>
     <div className={`search-form ${compact?"compact":""}`}>
       <button className="search-field" onClick={()=>openPicker("from")}><span>Origem</span><div><MapPin/><strong>{from.city}, {from.state}</strong><ChevronDown/></div></button>
-      <button className="swap" onClick={swap} aria-label="Inverter origem e destino"><ArrowRight/></button>
+      <button className="swap" onClick={swap} aria-label="Inverter origem e destino"><ArrowDownUp/></button>
       <button className="search-field" onClick={()=>openPicker("to")}><span>Destino</span><div><MapPin/><strong>{to.city}, {to.state}</strong><ChevronDown/></div></button>
       <button className="search-field" onClick={()=>openPicker("date")}><span>Data de ida</span><div><CalendarDays/><strong>{String(day).padStart(2,"0")} ago 2026</strong><ChevronDown/></div></button>
       <button className="search-field" onClick={()=>openPicker("passengers")}><span>Passageiros</span><div><Users/><strong>{passengers} {passengers===1?"passageiro":"passageiros"}</strong><ChevronDown/></div></button>

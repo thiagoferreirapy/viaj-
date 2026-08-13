@@ -240,6 +240,15 @@ body.search-picker-open {
   white-space: nowrap;
 }
 
+.search-form .swap {
+  margin-left: 1px;
+}
+
+.search-form .swap svg {
+  width: 17px;
+  height: 17px;
+}
+
 .search-picker-backdrop {
   position: fixed;
   inset: 0;
@@ -560,6 +569,13 @@ body.search-picker-open {
     padding: 11px 2px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .search-form .swap {
+    top: 60px;
+    right: 24px;
+    margin: 0;
+    transform: none;
   }
 
   .search-picker {
