@@ -1,4 +1,4 @@
-export type Trip = { id: string; departure: string; arrival: string; duration: string; category: string; price: number; available: number; amenities: string[]; origin?:string; destination?:string; travelMonth?:number; travelYear?:number };
+export type Trip = { id: string; departure: string; arrival: string; duration: string; category: string; price: number; available: number; amenities: string[]; origin?:string; destination?:string; date?:string; status?:string; busId?:string; busPlate?:string; busModel?:string; seats?:number; occupiedSeats?:number[]; travelMonth?:number; travelYear?:number };
 export type Passenger = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; seat: number };
 export type AppUser = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; createdAt: string };
 export type Booking = {
@@ -14,5 +14,9 @@ export type Booking = {
   year?: number;
   passengers: Passenger[];
   createdAt: string;
+  departure?: string;
+  arrival?: string;
+  category?: string;
+  status?: string;
 };
 export type AdminSection = "overview" | "trips" | "routes" | "buses" | "drivers" | "bookings" | "passengers" | "coupons" | "finance";

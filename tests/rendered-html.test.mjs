@@ -53,7 +53,21 @@ test("gates checkout behind the registered-user flow", async () => {
   assert.match(app, /path === "\/register"/);
   assert.match(app, /user\?<CheckoutPage/);
   assert.match(app, /AuthRequiredPage returnTo="\/checkout"/);
-  assert.match(app, /localStorage\.removeItem\("viajo-session"\)/);
+  assert.match(app, /fetch\("\/api\/auth",\{method:"DELETE"\}\)/);
   assert.match(app, /Sair da conta/);
   assert.match(types, /export type AppUser/);
+});
+
+test("connects catalog, seats, bookings and admin data to the backend", async () => {
+  const [app, admin, schema] = await Promise.all([
+    readFile(new URL("../app/viaja-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin-app.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(app, /fetch\("\/api\/catalog"\)/);
+  assert.match(app, /fetch\("\/api\/bookings"/);
+  assert.match(app, /fetch\(`\/api\/seats\?tripId=/);
+  assert.match(admin, /fetch\("\/api\/admin\/data"/);
+  assert.match(schema, /export const tripSeats/);
+  assert.match(schema, /export const bookingPassengers/);
 });
