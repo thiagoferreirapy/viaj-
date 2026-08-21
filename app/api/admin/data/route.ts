@@ -2,19 +2,22 @@ import { and, eq, isNull, notInArray } from "drizzle-orm";
 import { getDb } from "../../../../db";
 import { ensureSeedData } from "../../../../db/seed";
 import { bookingPassengers, bookings, buses, routes, tripSeats, trips, users } from "../../../../db/schema";
+import { requireAdmin } from "../../_lib/auth";
+import { audit } from "../../_lib/audit";
 
 async function adminData(){
   await ensureSeedData();const db=getDb();
   const [routeRows,busRows,tripRows,seatRows,bookingRows,passengerRows,userRows]=await Promise.all([db.select().from(routes),db.select().from(buses),db.select().from(trips),db.select({tripId:tripSeats.tripId}).from(tripSeats),db.select({code:bookings.code,userId:bookings.userId,tripId:bookings.tripId,paymentMethod:bookings.paymentMethod,paymentStatus:bookings.paymentStatus,status:bookings.status,totalCents:bookings.totalCents,createdAt:bookings.createdAt,userName:users.name,date:trips.date,departure:trips.departure,origin:routes.origin,destination:routes.destination}).from(bookings).innerJoin(users,eq(bookings.userId,users.id)).innerJoin(trips,eq(bookings.tripId,trips.id)).innerJoin(routes,eq(trips.routeId,routes.id)),db.select().from(bookingPassengers),db.select({id:users.id,name:users.name,email:users.email,createdAt:users.createdAt}).from(users)]);
   const sold=new Map<string,number>();for(const seat of seatRows)sold.set(seat.tripId,(sold.get(seat.tripId)||0)+1);
   const customerBookings=new Map<string,typeof bookingRows>();for(const booking of bookingRows)customerBookings.set(booking.userId,[...(customerBookings.get(booking.userId)||[]),booking]);
-  return{routes:routeRows,buses:busRows.map(item=>({...item,amenities:JSON.parse(item.amenities||"[]")})),trips:tripRows.map(item=>({...item,price:item.priceCents/100,sold:sold.get(item.id)||0})),bookings:bookingRows.map(item=>({...item,total:item.totalCents/100,seats:passengerRows.filter(person=>person.bookingCode===item.code).map(person=>person.seatNumber)})),customers:userRows.map(item=>{const records=customerBookings.get(item.id)||[];return{...item,trips:records.length,total:records.reduce((sum,record)=>sum+record.totalCents,0)/100,lastTrip:records.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))[0]?.createdAt||null}})};
+  return{routes:routeRows,buses:busRows.map(item=>({...item,amenities:JSON.parse(item.amenities||"[]")})),trips:tripRows.map(item=>({...item,price:item.priceCents/100,sold:sold.get(item.id)||0})),bookings:bookingRows.map(item=>({...item,total:item.totalCents/100,seats:passengerRows.filter(person=>person.bookingCode===item.code).map(person=>person.seatNumber)})),customers:userRows.map(item=>{const records=customerBookings.get(item.id)||[];const paid=records.filter(record=>record.paymentStatus==="paid");return{...item,trips:paid.length,total:paid.reduce((sum,record)=>sum+record.totalCents,0)/100,lastTrip:paid.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))[0]?.createdAt||null}})};
 }
 
-export async function GET(){try{return Response.json(await adminData())}catch(error){return Response.json({error:error instanceof Error?error.message:"Falha ao carregar o painel."},{status:500})}}
+export async function GET(request:Request){try{const access=await requireAdmin(request);if("response" in access)return access.response;return Response.json(await adminData())}catch(error){return Response.json({error:error instanceof Error?error.message:"Falha ao carregar o painel."},{status:500})}}
 
 export async function PUT(request:Request){
   try{
+    const access=await requireAdmin(request);if("response" in access)return access.response;
     const payload=await request.json() as {entity?:"routes"|"buses"|"trips";records?:Array<Record<string,unknown>>};if(!payload.entity||!Array.isArray(payload.records))return Response.json({error:"Coleção inválida."},{status:400});
     const db=getDb();const now=new Date().toISOString();const ids=payload.records.map(item=>String(item.id));
     if(payload.entity==="routes"){
@@ -37,6 +40,6 @@ export async function PUT(request:Request){
       }
       if(ids.length)await db.delete(trips).where(notInArray(trips.id,ids));
     }
-    return Response.json(await adminData());
+    await audit(request,access.user.id,"bulk_update",payload.entity,"collection",{records:payload.records.length});return Response.json(await adminData());
   }catch(error){return Response.json({error:error instanceof Error?error.message:"Não foi possível salvar os dados."},{status:409})}
 }

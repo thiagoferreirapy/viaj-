@@ -1,100 +1,125 @@
-# vinext-starter
+# VIAJÔ
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+Aplicação full-stack para busca e venda de passagens rodoviárias, com conta de cliente, passageiros salvos, seleção de assentos, reservas e painel administrativo.
 
-## Prerequisites
+## Stack
 
-- Node.js `>=22.13.0`
+- React 19 e vinext/Vite
+- Cloudflare Workers
+- Cloudflare D1 e Drizzle ORM
+- Integração de pagamentos preparada para Asaas
 
-## Quick Start
+## Desenvolvimento
+
+Requisitos: Node.js 22.13 ou superior.
 
 ```bash
-npm install
+npm ci
 npm run dev
-npm run build
 ```
 
-This starter does not use `wrangler.jsonc`.
+Verificações: `npm run lint`, `npm run build` e `npm test`.
 
-## Included Shape
+## Banco de dados
 
-- edit site code under `app/`
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
+O binding D1 deve se chamar `DB`. As migrações estão em `drizzle/`.
 
-## Workspace Auth Headers
-
-Signed-in visitors receive both `oai-authenticated-user-id` and `oai-authenticated-user-email`. Private Sites require every visitor to sign in; public Sites may also have anonymous visitors, for whom neither header is present.
-
-The user ID is stable for the same user on the same Site and different across Sites. Email and name are intended for display or contact purposes.
-
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const userId = requestHeaders.get("oai-authenticated-user-id");
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
+```bash
+npx wrangler d1 migrations apply site-creator-d1 --local
+npx wrangler d1 migrations apply site-creator-d1 --remote
 ```
 
-## Optional Dispatch-Owned ChatGPT Sign-In
+O catálogo inicial é criado somente quando a tabela de rotas está vazia. Clientes, reservas e pagamentos não são criados pelo seed.
 
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
+## Contas e administradores
 
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
+Todo cadastro público nasce obrigatoriamente como `customer`. O painel `/admin` possui login e cookie próprios; uma sessão de cliente não autoriza APIs administrativas.
 
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
+Para criar o primeiro administrador, cadastre e confirme o e-mail normalmente e promova a conta diretamente no D1, em uma operação controlada:
 
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
+```bash
+npx wrangler d1 execute site-creator-d1 --remote --command "UPDATE users SET role = 'admin' WHERE email = 'admin@exemplo.com.br' AND email_verified_at IS NOT NULL"
+```
 
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
+Depois disso, outros administradores podem ser promovidos ou ter seus acessos revogados na seção **Administradores** do painel. Toda promoção exige e-mail verificado e a alteração revoga as sessões existentes da conta.
 
-## Useful Commands
+## E-mail transacional
 
-- `npm run dev`: start local development
-- `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
-- `npm run db:generate`: generate Drizzle migrations after schema changes
+Verificação de e-mail e recuperação de senha usam a API do Resend quando estas variáveis estão configuradas como secrets:
 
-## Learn More
+```text
+RESEND_API_KEY=re_xxxxxxxxx
+VIAJO_EMAIL_FROM=VIAJÔ <contas@seu-dominio.com.br>
+VIAJO_PUBLIC_URL=https://seu-dominio.com.br
+```
 
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+Em desenvolvimento, `VIAJO_SHOW_AUTH_LINKS=true` exibe os links diretamente na interface. Não habilite essa opção em produção.
+
+## Asaas
+
+Sem `ASAAS_API_KEY`, o projeto funciona em modo demonstrativo. Com a chave configurada, novas reservas ficam pendentes, os assentos são bloqueados por 30 minutos e a confirmação ocorre pelo webhook.
+
+```text
+ASAAS_ENVIRONMENT=sandbox
+ASAAS_API_KEY=$aact_hmlg_xxxxxxxxxxxxxxxxxx
+ASAAS_WEBHOOK_TOKEN=gere-um-token-aleatorio-com-pelo-menos-32-caracteres
+```
+
+Em produção, use `ASAAS_ENVIRONMENT=production` e uma chave `$aact_prod_`. Guarde a chave e o token como secrets; nunca os exponha no frontend ou no repositório.
+
+Configure um webhook `POST` em `https://SEU_DOMINIO/api/webhooks/asaas`, usando em `authToken` o mesmo `ASAAS_WEBHOOK_TOKEN`. Eventos:
+
+- `PAYMENT_CONFIRMED`
+- `PAYMENT_RECEIVED`
+- `PAYMENT_REFUNDED`
+- `PAYMENT_DELETED`
+- `PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`
+- `PAYMENT_REPROVED_BY_RISK_ANALYSIS`
+- `PAYMENT_CHARGEBACK_REQUESTED`
+
+O webhook é idempotente. PIX retorna QR Code e copia-e-cola. Para cartão, o cliente é direcionado à fatura hospedada pelo Asaas, evitando que a VIAJÔ armazene dados sensíveis.
+
+Não é necessário alterar código para ativar o Asaas. No ambiente publicado, configure apenas:
+
+```text
+ASAAS_ENVIRONMENT=sandbox
+ASAAS_API_KEY=cole-a-chave-da-api
+ASAAS_WEBHOOK_TOKEN=gere-um-segredo-forte
+VIAJO_PUBLIC_URL=https://seu-dominio.com.br
+```
+
+No painel do Asaas, a URL do webhook será `https://seu-dominio.com.br/api/webhooks/asaas`. O cancelamento de uma reserva paga já está preparado para solicitar o reembolso pela API. Sem chave, o projeto continua em modo demonstrativo.
+
+## Rotinas e segurança operacional
+
+O Worker executa uma rotina a cada cinco minutos para cancelar reservas pendentes expiradas, liberar assentos e remover sessões, tokens e bloqueios antigos. As respostas recebem headers contra MIME sniffing, framing e vazamento excessivo de referência.
+
+O painel possui uma seção **Auditoria**, com registro das promoções de administradores, alterações da operação, acessos administrativos, exportações de conta e revogações de sessão. A API `/api/account/export` entrega ao cliente uma cópia dos dados vinculados à sua conta.
+
+Documentação oficial: [autenticação](https://docs.asaas.com/docs/authentication), [cobranças](https://docs.asaas.com/reference/create-new-payment), [QR Code PIX](https://docs.asaas.com/reference/get-qr-code-for-pix-payments) e [webhooks](https://docs.asaas.com/docs/payment-events).
+
+## Rotas principais
+
+- `/`: busca pública
+- `/login` e `/register`: autenticação
+- `/my-trips`: histórico real
+- `/profile/passengers`: passageiros no D1
+- `/admin`: operação protegida
+- `/api/bookings`: reserva e início do pagamento
+- `/api/webhooks/asaas`: reconciliação financeira
+- `/api/account/sessions`: consulta e revogação de sessões
+- `/api/account/export`: exportação de dados pessoais
+- `/api/account` (`DELETE`): anonimização da conta após confirmação de senha
+- `/api/notifications`: notificações transacionais
+- `/api/admin/audit`: trilha de auditoria protegida
+
+## Checklist de implantação
+
+1. Aplicar as migrações no D1 remoto.
+2. Configurar Resend e a URL pública; manter links locais desativados.
+3. Cadastrar e verificar a conta que será o primeiro administrador.
+4. Promover o primeiro administrador diretamente no D1.
+5. Cadastrar os secrets do Asaas.
+6. Validar o fluxo completo no Sandbox.
+7. Configurar o webhook e confirmar uma cobrança de teste.
+8. Executar lint, build e testes em ambiente limpo.

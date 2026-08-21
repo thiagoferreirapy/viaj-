@@ -16,3 +16,5 @@ export function getD1() {
   if (!env.DB) throw new Error("Cloudflare D1 binding `DB` is unavailable.");
   return env.DB;
 }
+
+export function getRuntimeEnv(){return env as unknown as Record<string,unknown>}

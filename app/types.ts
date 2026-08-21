@@ -1,11 +1,16 @@
 export type Trip = { id: string; departure: string; arrival: string; duration: string; category: string; price: number; available: number; amenities: string[]; origin?:string; destination?:string; date?:string; status?:string; busId?:string; busPlate?:string; busModel?:string; seats?:number; occupiedSeats?:number[]; travelMonth?:number; travelYear?:number };
 export type Passenger = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; seat: number };
-export type AppUser = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; createdAt: string };
+export type AppUser = { id: string; name: string; cpf: string; birthDate: string; email: string; phone: string; role:"customer"|"admin"; createdAt: string };
 export type Booking = {
   code: string;
   tripId: string;
   paid: boolean;
+  paymentStatus?: "paid"|"pending"|"refunded"|"failed";
+  paymentProvider?: "demo"|"asaas";
   paymentMethod: "pix" | "card";
+  invoiceUrl?: string | null;
+  pixPayload?: string | null;
+  pixEncodedImage?: string | null;
   total: number;
   origin: string;
   destination: string;
